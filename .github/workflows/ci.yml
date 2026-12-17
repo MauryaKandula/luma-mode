@@ -22,7 +22,7 @@ jobs:
             if (-not (Test-Path $f)) { throw "Missing required file: $f" }
           }
 
-      - name: Compile LumaMode & package portable release
+      - name: Compile native Win32 C++17 LumaMode & package portable release
         shell: powershell
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
@@ -38,7 +38,7 @@ jobs:
           if ($h1 -ne $h2) { throw "EXE/SCR SHA-256 mismatch: $h1 vs $h2" }
           $ver = & $exe --version | Out-String
           Write-Output $ver
-          if ($LASTEXITCODE -ne 0 -or $ver -notmatch "LumaMode v2\.0\.0") { throw "Unexpected --version output: $ver" }
+          if ($LASTEXITCODE -ne 0 -or $ver -notmatch "LumaMode v2\.1\.0") { throw "Unexpected --version output: $ver" }
           & $exe --help | Out-String
           if ($LASTEXITCODE -ne 0) { throw "--help failed" }
 
@@ -47,7 +47,7 @@ jobs:
         with:
           name: LumaMode-win-x64
           path: |
-            dist\LumaMode-v2.0.0-win-x64.exe
-            dist\LumaMode-v2.0.0-win-x64.scr
-            dist\LumaMode-v2.0.0-win-x64-portable.zip
+            dist\LumaMode-v2.1.0-win-x64.exe
+            dist\LumaMode-v2.1.0-win-x64.scr
+            dist\LumaMode-v2.1.0-win-x64-portable.zip
             dist\SHA256SUMS.txt

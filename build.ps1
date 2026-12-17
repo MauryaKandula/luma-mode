@@ -3,28 +3,32 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $srcDir = Join-Path $root "src"
 $distDir = Join-Path $root "dist"
-$assetsDir = Join-Path $root "assets"
+$objDir = Join-Path $distDir "_obj"
 $launchersDir = Join-Path $root "launchers"
-$manifest = Join-Path $root "app.manifest"
-$icon = Join-Path $assetsDir "LumaMode.ico"
-$version = "2.0.0"
+$version = "2.1.0"
 
-if (-not (Test-Path $distDir)) {
-    New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-}
+if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir -Force | Out-Null }
+if (Test-Path $objDir) { Remove-Item -Path $objDir -Recurse -Force }
+New-Item -ItemType Directory -Path $objDir -Force | Out-Null
 
-# Resolve C# compiler (built-in .NET Framework 4.x)
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if (-not (Test-Path $csc)) {
-    $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+# Locate MSVC vcvars64.bat via vswhere.exe
+$vcvars = $null
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+    if ($vsPath) {
+        $cand = Join-Path $vsPath "VC\Auxiliary\Build\vcvars64.bat"
+        if (Test-Path $cand) { $vcvars = $cand }
+    }
 }
-if (-not (Test-Path $csc)) {
-    throw "C# compiler (csc.exe v4.0.30319) not found."
+if (-not $vcvars) {
+    foreach ($ed in @("Community", "Professional", "Enterprise", "BuildTools")) {
+        $cand = "C:\Program Files\Microsoft Visual Studio\2022\$ed\VC\Auxiliary\Build\vcvars64.bat"
+        if (Test-Path $cand) { $vcvars = $cand; break }
+    }
 }
-
-$sources = Get-ChildItem -Path $srcDir -Filter "*.cs" | Sort-Object Name | ForEach-Object { $_.FullName }
-if ($sources.Count -eq 0) {
-    throw "No C# source files found under $srcDir"
+if (-not $vcvars) {
+    throw "Visual Studio C++ x64 build tools (vcvars64.bat) not found."
 }
 
 $exe = Join-Path $distDir "LumaMode.exe"
@@ -34,26 +38,25 @@ $relScr = Join-Path $distDir ("LumaMode-v{0}-win-x64.scr" -f $version)
 $zipPath = Join-Path $distDir ("LumaMode-v{0}-win-x64-portable.zip" -f $version)
 $sumsPath = Join-Path $distDir "SHA256SUMS.txt"
 
-$cscArgs = @(
-    "/nologo",
-    "/target:winexe",
-    "/optimize+",
-    "/platform:anycpu",
-    "/win32manifest:$manifest",
-    "/win32icon:$icon",
-    "/r:System.dll",
-    "/r:System.Core.dll",
-    "/r:System.Drawing.dll",
-    "/r:System.Windows.Forms.dll",
-    "/r:System.Runtime.Serialization.dll",
-    "/r:System.Management.dll",
-    "/out:$exe"
-) + $sources
+$resFile = Join-Path $objDir "LumaMode.res"
+$rcFile = Join-Path $srcDir "LumaMode.rc"
+$manifest = Join-Path $root "app.manifest"
 
-& $csc @cscArgs
+$cmd = "`"$vcvars`" >nul && " +
+       "rc.exe /nologo /fo `"$resFile`" `"$rcFile`" && " +
+       "cl.exe /nologo /utf-8 /std:c++17 /O1 /Os /GL /Gy /GF /GR- /EHsc /MT /W3 /DUNICODE /D_UNICODE " +
+       "/Fo:`"$objDir\\`" " +
+       "`"$srcDir\DisplayEngine.cpp`" `"$srcDir\UiWindows.cpp`" `"$srcDir\TrayAndMain.cpp`" `"$resFile`" " +
+       "/link /NOLOGO /LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS " +
+       "/MANIFEST:EMBED /MANIFESTINPUT:`"$manifest`" /OUT:`"$exe`" " +
+       "kernel32.lib user32.lib gdi32.lib shell32.lib advapi32.lib dxva2.lib ole32.lib psapi.lib"
+
+cmd.exe /c $cmd
 if ($LASTEXITCODE -ne 0) {
-    throw "csc.exe compilation failed with exit code $LASTEXITCODE"
+    throw "MSVC build failed with exit code $LASTEXITCODE"
 }
+
+Remove-Item -Path $objDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Copy-Item -Path $exe -Destination $scr -Force
 Copy-Item -Path $exe -Destination $relExe -Force

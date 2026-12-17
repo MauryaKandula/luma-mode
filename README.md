@@ -10,13 +10,13 @@
 
 **Native Windows 10 / 11 HDR10, DDC/CI Brightness, 8 Viewing Modes & Stealth Blackout Controller**
 
-[![Version](https://img.shields.io/badge/Release-v2.0.0-f5b841?style=for-the-badge&logo=github)](https://github.com/MauryaKandula/luma-mode/releases/latest)
+[![Version](https://img.shields.io/badge/Release-v2.1.0-f5b841?style=for-the-badge&logo=github)](https://github.com/MauryaKandula/luma-mode/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20x64-0d1017?style=for-the-badge&logo=windows)](https://github.com/MauryaKandula/luma-mode)
-[![Zero Dependencies](https://img.shields.io/badge/Runtime-Zero%20External%20Deps-34d399?style=for-the-badge)](build.ps1)
-[![Self-Test](https://img.shields.io/badge/Self--Test-15%2F15%20Passing-a855f7?style=for-the-badge)](src/SelfTestRunner.cs)
+[![Zero Dependencies](https://img.shields.io/badge/Runtime-Pure%20Win32%20C%2B%2B17-34d399?style=for-the-badge)](build.ps1)
+[![Self-Test](https://img.shields.io/badge/Self--Test-16%2F16%20Passing-a855f7?style=for-the-badge)](src/TrayAndMain.cpp)
 
-*One ultra-lightweight (~133 KB) native executable replacing multi-second script startup with instant `<2 ms` GPU Gamma LUT curves, dynamic CCD HDR10 control, DDC/CI hardware backlight dimming, and focus-free stealth blackout.*
+*Pure native Win32 C++17 (`~334 KB` binary, **~188 KB–1.7 MB idle RAM**, `0%` idle CPU) living quietly inside the Windows 11 `^` tray overflow — zero taskbar clutter, instant `<2 ms` GPU Gamma LUT curves, dynamic CCD HDR10 control, DDC/CI hardware dimming, and focus-free stealth blackout.*
 
 </div>
 
@@ -25,7 +25,7 @@
 ## Live Control Center Preview
 
 <div align="center">
-  <img src="assets/flyout-preview.png" alt="LumaMode v2.0 Control Center Flyout" width="440" />
+  <img src="assets/flyout-preview.png" alt="LumaMode v2.1 Control Center Flyout" width="440" />
 </div>
 
 > *Rendered live with dynamic Win11 DisplayConfig CCD discovery showing detected panels, refresh rates, Master HDR10 toggle, 8 calibrated viewing modes, 5 owner-drawn dark sliders, and stealth blackout controls.*
@@ -34,9 +34,10 @@
 
 ## Features & Engineering Highlights
 
-- **Zero External Dependencies (~133 KB):** Compiles directly with the built-in Windows `.NET Framework 4.x` C# compiler (`csc.exe`). No Electron, no Python runtime, no Node.js, and zero background bloat (`~15 MB` RAM, `0%` idle CPU).
-- **Dynamic Multi-Monitor Discovery (CCD + DDC/CI + WMI):** Automatically discovers every attached display's friendly model name, refresh rate, HDR10 capability, `SDRWhiteLevel`, DDC/CI physical monitor handles (`dxva2.dll`), and laptop WMI backlight controls (`WmiMonitorBrightnessMethods`).
-- **Coalesced Async Hardware Pipeline:** Latest-value-wins background worker queues update GDI Gamma LUT (`SetDeviceGammaRamp` with monotonic safety fallback) in `<2 ms` while smoothing DDC/CI I2C, HDR `SDRWhiteLevel`, and optional NVIDIA Digital Vibrance (`nvapi64.dll`) updates without ever stuttering the UI.
+- **Pure Native Win32 C++17 Zero-RAM Footprint:** Statically compiled MSVC x64 executable (`~334 KB`) with zero external runtimes (no .NET CLR, no Electron, no Python, no Node.js). Lazy GDI UI windows (`Flyout`, `OSD`, `Veil`) are destroyed on close and working-set trimmed (`EmptyWorkingSet`), keeping idle tray memory at **`~188 KB–1.7 MB`** with `0%` idle CPU.
+- **Resilient Windows 11 `^` Tray Overflow Integration:** Hidden `0×0` unshown sink (`WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE`) stays 100% hidden from the taskbar and `Alt+Tab`, retries `Shell_NotifyIconW` on early boot, automatically restores on `TaskbarCreated` Explorer restarts, and keeps `IsPromoted = 0` so the icon lives neatly inside the `^` arrow tray overflow.
+- **Dynamic Multi-Monitor Discovery (CCD + DDC/CI):** Automatically discovers every attached display's friendly model name, refresh rate, HDR10 capability, `SDRWhiteLevel`, and DDC/CI physical monitor handles (`dxva2.dll`).
+- **On-Demand Coalesced Async Pipeline:** Short-lived `64 KB`-stack worker coalesces instant `<2 ms` GDI Gamma LUT (`SetDeviceGammaRamp` with monotonic safety fallback), DDC/CI I2C, HDR `SDRWhiteLevel`, and optional NVIDIA Digital Vibrance (`nvapi64.dll`), then exits so zero idle worker threads remain.
 - **Non-Activating OSD & Stealth Blackout (`NightVeil` Engine):**
   - **Floating OSD Pill:** Uses `WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST` so `Ctrl+Alt+Up/Down` brightness adjustments never alt-tab or steal focus from fullscreen games.
   - **Stealth Blackout (`Ctrl+Alt+B`):** Covers every monitor in pure `#000000` (`WDA_EXCLUDEFROMCAPTURE = 0x11` so screen sharing/capture tools remain unobstructed), dims hardware backlights to `0%`, and enforces keep-awake (`SetThreadExecutionState`).
@@ -104,11 +105,11 @@ Windows Screen Saver modes supported by `LumaMode.scr`: `/s` (blackout), `/c` (s
 ## Installation & Building from Source
 
 ### Portable Release
-1. Download `LumaMode-v2.0.0-win-x64-portable.zip` (or standalone `LumaMode-v2.0.0-win-x64.exe`) from [Releases](https://github.com/MauryaKandula/luma-mode/releases).
+1. Download `LumaMode-v2.1.0-win-x64-portable.zip` (or standalone `LumaMode-v2.1.0-win-x64.exe`) from [Releases](https://github.com/MauryaKandula/luma-mode/releases).
 2. Verify SHA-256 against `SHA256SUMS.txt`.
-3. Run `LumaMode.exe` (or `launchers\LAUNCH_LUMAMODE.cmd`). Optionally enable **Start with Windows** in the flyout footer or tray menu.
+3. Run `LumaMode.exe --tray` (to start quietly in the `^` tray overflow) or `launchers\LAUNCH_LUMAMODE.cmd`. Optionally enable **Start with Windows** in the flyout footer or tray menu.
 
-### Build from Source (Windows 10 / 11)
+### Build from Source (Windows 10 / 11 + MSVC Build Tools)
 ```powershell
 git clone https://github.com/MauryaKandula/luma-mode.git
 cd luma-mode
@@ -122,16 +123,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ```text
 src/
-├── AssemblyInfo.cs     # Assembly metadata & v2.0.0 versioning
-├── NativeMethods.cs    # P/Invoke: Win32, CCD DisplayConfig, dxva2 DDC/CI, GDI LUT, NVAPI64
-├── Models.cs           # 8 viewing presets, AppState, Blackout recovery JSON, CLI parser
-├── DisplayEngine.cs    # Dynamic monitor probe, OLED LUT curve math, coalesced async workers
-├── VeilWindow.cs       # Focus-free click-through capture-invisible blackout overlay
-├── OsdPillForm.cs      # Focus-free floating OSD pill (WS_EX_NOACTIVATE)
-├── FlyoutForm.cs       # Dark obsidian Control Center UI + custom SleekSlider + PNG preview
-├── TrayApp.cs          # HotkeyHostWindow (HWND_MESSAGE), NotifyIcon, IPC, startup & lifecycle
-├── SelfTestRunner.cs   # 15-check non-destructive verification suite
-└── Program.cs          # CLI dispatcher, single-instance Mutex, and screensaver entrypoint
+├── resource.h          # Embedded icon & version resource IDs
+├── LumaMode.rc         # Multi-res icon & Win32 version info resource script
+├── LumaMode.h          # Shared structs, 8 modes, CCD definitions & TrimProcessMemory
+├── DisplayEngine.cpp   # Dynamic CCD + DDC/CI probe, OLED LUT, on-demand 64KB worker, JSON
+├── UiWindows.cpp       # Lazy pure-GDI Flyout, non-activating OSD pill, Veil & offscreen PNG
+└── TrayAndMain.cpp     # Hidden TaskbarCreated sink, ^ overflow tray, IPC, 16-check self-test
 ```
 
 ---

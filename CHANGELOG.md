@@ -2,6 +2,14 @@
 
 All notable changes to **LumaMode** are documented in this file.
 
+## [2.1.0] - 2026-12-17
+
+### Changed & Optimized
+- **Rewritten in Pure Native Win32 C++17 x64:** Replaced .NET Framework / WinForms (`~28–35 MB` CLR overhead) with statically linked MSVC C++17 (`/O1 /Os /GL /MT`), reducing trimmed Working Set to **`~188 KB–1.7 MB`** with `0%` idle CPU.
+- **Lazy On-Demand UI & Zero-Thread Idle IPC:** `FlyoutWindow`, `OsdPillWindow`, and `VeilWindow` destroy their HWNDs and trim process working set when dismissed (`DestroyWindow` + `EmptyWorkingSet`). Replaced the background IPC waiter thread with direct `FindWindowW` + `PostMessageW`/`SendMessageTimeoutW` onto the hidden sink window.
+- **Taskbar `^` Overflow Tray Resilience:** Added `RegisterWindowMessageW(L"TaskbarCreated")` recovery, startup `Shell_NotifyIconW` retry timer (`15×` 1s retries for early boot), and `HKCU\Control Panel\NotifyIconSettings` `IsPromoted = 0` enforcement so LumaMode stays hidden from the main taskbar and always visible inside the Windows 11 `^` tray overflow.
+- **Non-Fatal Legacy Compatibility & 16-Check Self-Test:** `Global\UltimateGamingOsdBrightnessTray` mutex failure no longer blocks login startup; added `low_memory_ok` working-set verification to `--self-test`.
+
 ## [2.0.0] - 2026-12-17
 
 ### Added
