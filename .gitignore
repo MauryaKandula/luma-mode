@@ -1,0 +1,19 @@
+# Build outputs & portable packages
+dist/
+*.exe
+*.scr
+*.zip
+*.pdb
+
+# Local user state & logs
+saved_brightness.json
+state.json
+*.log
+*.tmp
+
+# IDE & OS clutter
+.vs/
+.vscode/
+*.user
+Thumbs.db
+Desktop.ini

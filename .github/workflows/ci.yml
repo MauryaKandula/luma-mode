@@ -1,0 +1,53 @@
+name: Windows Build & Verify
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify source assets
+        shell: powershell
+        run: |
+          foreach ($f in @("app.manifest", "assets\LumaMode.ico", "assets\lumamode-icon.png", "assets\lumamode-banner.png", "LICENSE", "DISCLAIMER.md")) {
+            if (-not (Test-Path $f)) { throw "Missing required file: $f" }
+          }
+
+      - name: Compile LumaMode & package portable release
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+
+      - name: Verify binaries, SHA-256 parity & CLI basics
+        shell: powershell
+        run: |
+          $exe = ".\dist\LumaMode.exe"
+          $scr = ".\dist\LumaMode.scr"
+          if (-not (Test-Path $exe) -or -not (Test-Path $scr)) { throw "Missing compiled artifacts" }
+          $h1 = (Get-FileHash $exe -Algorithm SHA256).Hash
+          $h2 = (Get-FileHash $scr -Algorithm SHA256).Hash
+          if ($h1 -ne $h2) { throw "EXE/SCR SHA-256 mismatch: $h1 vs $h2" }
+          $ver = & $exe --version | Out-String
+          Write-Output $ver
+          if ($LASTEXITCODE -ne 0 -or $ver -notmatch "LumaMode v2\.0\.0") { throw "Unexpected --version output: $ver" }
+          & $exe --help | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "--help failed" }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumaMode-win-x64
+          path: |
+            dist\LumaMode-v2.0.0-win-x64.exe
+            dist\LumaMode-v2.0.0-win-x64.scr
+            dist\LumaMode-v2.0.0-win-x64-portable.zip
+            dist\SHA256SUMS.txt
